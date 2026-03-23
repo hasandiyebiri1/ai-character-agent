@@ -1,10 +1,10 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { Toaster } from './components/ui/sonner';
-import { AuthProvider } from './contexts/AuthContext';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
-import { ProtectedRoute } from './components/ProtectedRoute';
 import { AppLayout } from './components/AppLayout';
+import { Loader2 } from 'lucide-react';
 
 // Pages
 import LandingPage from './pages/LandingPage';
@@ -21,7 +21,27 @@ import SettingsPage from './pages/SettingsPage';
 
 import './App.css';
 
-function AppRouter() {
+// Protected Route Component
+const ProtectedRoute = ({ children }) => {
+  const { isAuthenticated, loading } = useAuth();
+  const location = useLocation();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-void-black flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-electric-purple" />
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  return children;
+};
+
+function AppRoutes() {
   const location = useLocation();
   
   // Check URL fragment for session_id (OAuth callback)
@@ -60,10 +80,10 @@ function AppRouter() {
 
 function App() {
   return (
-    <ThemeProvider>
-      <AuthProvider>
-        <BrowserRouter>
-          <AppRouter />
+    <BrowserRouter>
+      <ThemeProvider>
+        <AuthProvider>
+          <AppRoutes />
           <Toaster 
             position="top-right" 
             toastOptions={{
@@ -74,9 +94,9 @@ function App() {
               },
             }}
           />
-        </BrowserRouter>
-      </AuthProvider>
-    </ThemeProvider>
+        </AuthProvider>
+      </ThemeProvider>
+    </BrowserRouter>
   );
 }
 

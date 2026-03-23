@@ -144,11 +144,11 @@ const CharactersPage = () => {
                   {/* Overlay */}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                   
-                  {/* Actions */}
-                  <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                  {/* Actions - Always visible */}
+                  <div className="absolute top-2 right-2">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                        <Button variant="ghost" size="icon" className="bg-black/50 hover:bg-black/70">
+                        <Button variant="ghost" size="icon" className="bg-black/50 hover:bg-black/70" data-testid={`char-menu-${character.character_id}`}>
                           <MoreVertical className="w-4 h-4 text-white" />
                         </Button>
                       </DropdownMenuTrigger>

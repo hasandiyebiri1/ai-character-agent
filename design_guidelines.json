@@ -1,0 +1,118 @@
+{
+  "identity": {
+    "name": "E1 - The Anti-AI Designer",
+    "mission": "Create a 'Digital Studio' aesthetic that feels like a professional filmmaking cockpit, not a generic SaaS.",
+    "principles": [
+      "Fusion over Imitation: Mix Cinema Interface (HUD) with Swiss Graphic Design.",
+      "Dark Mode First: Content (images/video) must pop against deep void backgrounds.",
+      "Tactile Controls: Buttons and sliders should feel physical (beveled, lit) in a digital space.",
+      "Density is Power: Don't hide tools. Give users a 'cockpit' feel."
+    ]
+  },
+  "typography": {
+    "heading_font": {
+      "family": "Sora, sans-serif",
+      "url": "https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&display=swap",
+      "usage": "Headings (H1-H3). Use weight 600 or 700. Tracking tight (-0.02em)."
+    },
+    "body_font": {
+      "family": "Manrope, sans-serif",
+      "url": "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600&display=swap",
+      "usage": "Body text, UI labels, Inputs. Highly readable at small sizes."
+    },
+    "mono_font": {
+      "family": "JetBrains Mono, monospace",
+      "url": "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap",
+      "usage": "Code snippets, API keys, Technical data values."
+    }
+  },
+  "colors": {
+    "mode": "dark",
+    "palette": {
+      "background": "#020202",
+      "surface": "#09090B",
+      "surface_highlight": "#18181B",
+      "border": "#27272A",
+      "primary": "#7C3AED",
+      "primary_hover": "#6D28D9",
+      "secondary": "#06B6D4",
+      "accent": "#F43F5E",
+      "text_main": "#FAFAFA",
+      "text_muted": "#A1A1AA"
+    },
+    "gradients": {
+      "hero": "linear-gradient(135deg, #000000 0%, #1a1a2e 100%)",
+      "glass": "linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.02) 100%)",
+      "glow": "radial-gradient(circle at center, rgba(124, 58, 237, 0.15) 0%, transparent 70%)"
+    }
+  },
+  "layout_strategies": {
+    "landing_page": {
+      "style": "Cinematic Scroll",
+      "hero": "Full-screen immersive video/image with bottom-left aligned typography.",
+      "grid": "Asymmetric Bento Grid (Mode A) for features.",
+      "spacing": "Massive vertical gaps (py-32) to create drama."
+    },
+    "dashboard": {
+      "style": "The Cockpit",
+      "structure": "Fixed Left Sidebar (64px collapsed, 240px expanded) + Top Bar + Main Canvas.",
+      "grid": "Dense Grid (Mode B) for 'Recent Generations' and 'Library'.",
+      "card_style": "Cardless or 'Ghost Cards' (transparent bg + 1px border on hover)."
+    },
+    "generator_studio": {
+      "style": "Split-Screen Studio",
+      "layout": "Three-column: Settings (Left) - Canvas (Center) - History/Assets (Right).",
+      "focus": "Center canvas is the hero. Sidebars use 'Glassmorphism' to feel like overlays."
+    }
+  },
+  "components": {
+    "buttons": {
+      "primary": "bg-white text-black hover:bg-gray-200 rounded-lg font-semibold shadow-[0_0_15px_rgba(255,255,255,0.3)] transition-all",
+      "secondary": "bg-zinc-800 text-white border border-zinc-700 hover:bg-zinc-700 rounded-lg",
+      "ghost": "text-zinc-400 hover:text-white hover:bg-zinc-800/50"
+    },
+    "cards": {
+      "default": "bg-zinc-900/50 border border-zinc-800 rounded-xl overflow-hidden backdrop-blur-md",
+      "interactive": "group relative bg-zinc-900/30 border border-zinc-800 hover:border-zinc-600 transition-colors cursor-pointer"
+    },
+    "inputs": {
+      "default": "bg-black border border-zinc-800 focus:border-purple-500 rounded-lg text-sm text-white placeholder:text-zinc-600"
+    },
+    "navigation": {
+      "landing": "Floating top dock with glass effect (backdrop-blur-lg border-b border-white/5).",
+      "app": "Vertical sidebar. Active state gets a glowing 'neon strip' on the left edge."
+    }
+  },
+  "visual_enhancers": {
+    "glassmorphism": "backdrop-blur-xl bg-black/40 border border-white/10",
+    "neon_borders": "box-shadow: 0 0 10px rgba(124, 58, 237, 0.5)",
+    "noise_overlay": "opacity-5 mix-blend-overlay fixed inset-0 pointer-events-none z-50",
+    "spotlight": "Radial gradient that follows mouse cursor on hover cards."
+  },
+  "image_urls": {
+    "hero_background": "https://images.unsplash.com/photo-1648526605865-e39384690567?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "feature_character": "https://images.unsplash.com/photo-1771503735122-22405ba958f9?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "feature_interface": "https://images.pexels.com/photos/1767783/pexels-photo-1767783.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+    "feature_generation": "https://images.unsplash.com/photo-1750096319146-6310519b5af2?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "placeholder_user": "https://images.unsplash.com/photo-1656229181541-a42184b5625c?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "placeholder_video_thumb": "https://images.pexels.com/photos/6253568/pexels-photo-6253568.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940"
+  },
+  "universal_guidelines": [
+    "NEVER use gradients for text. It's readable but cheap.",
+    "ALWAYS use 'gap-4' or 'gap-6' for dense data grids, 'gap-12' for marketing.",
+    "Interaction: All interactive elements must have a :hover and :active state.",
+    "Borders: Use 'border-white/10' for subtle separation in dark mode.",
+    "Shadows: In dark mode, use 'shadow-[0_0_0_1px_rgba(255,255,255,0.1)]' instead of black shadows.",
+    "Animation: Use 'framer-motion' for complex page transitions if possible, or standard CSS transitions.",
+    "Forms: Labels should be uppercase, text-xs, tracking-wider, text-muted-foreground.",
+    "Icons: Use 'Lucide React' (already installed). Stroke width 1.5px for elegance."
+  ],
+  "instructions_to_main_agent": [
+    "1. INSTALL FONTS: Add the Google Fonts links to public/index.html head.",
+    "2. SETUP TAILWIND: Update tailwind.config.js with the colors and font families defined above.",
+    "3. GLOBAL CSS: Add the 'noise' texture class and scrollbar customization to index.css.",
+    "4. COMPONENTS: When building the Dashboard, use the 'Cockpit' layout strategy. Don't center everything.",
+    "5. THEME: Implement the Dark/Light toggle, but ensure the 'Dark' theme is the default and most polished.",
+    "6. USE SHADCN: Use the existing ui components but override their styles to match the 'Glass' aesthetic defined in visual_enhancers."
+  ]
+}

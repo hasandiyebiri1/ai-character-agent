@@ -54,12 +54,12 @@ const CharactersPage = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this character?')) return;
     try {
       await api.deleteCharacter(id);
       toast.success('Character deleted');
       loadCharacters();
     } catch (error) {
+      console.error('Delete error:', error);
       toast.error('Failed to delete character');
     }
   };

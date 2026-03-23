@@ -22,7 +22,8 @@ import {
   X,
   Clock,
   Maximize2,
-  Key
+  Key,
+  AlertCircle
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -57,6 +58,7 @@ const VideoGenerator = () => {
   const [referenceImage, setReferenceImage] = useState(null);
   const [referencePreview, setReferencePreview] = useState(null);
   const [settings, setSettings] = useState(null);
+  const [settingsLoading, setSettingsLoading] = useState(true);
   const [useOwnKey, setUseOwnKey] = useState(false);
 
   useEffect(() => {
@@ -74,11 +76,14 @@ const VideoGenerator = () => {
   };
 
   const loadSettings = async () => {
+    setSettingsLoading(true);
     try {
       const data = await api.getSettings();
       setSettings(data);
     } catch (error) {
       console.error('Failed to load settings');
+    } finally {
+      setSettingsLoading(false);
     }
   };
 
@@ -99,13 +104,17 @@ const VideoGenerator = () => {
     setReferencePreview(null);
   };
 
+  const hasApiKeyForProvider = (provider) => {
+    if (!settings) return false;
+    if (provider === 'openai') return settings.has_openai_key;
+    if (provider === 'seedance') return settings.has_seedance_key;
+    return false;
+  };
+
   const canUseOwnKey = () => {
     const selectedModel = VIDEO_MODELS.find(m => m.id === model);
     if (!selectedModel) return false;
-    
-    if (selectedModel.provider === 'openai') return settings?.has_openai_key;
-    if (selectedModel.provider === 'seedance') return settings?.has_seedance_key;
-    return false;
+    return hasApiKeyForProvider(selectedModel.provider);
   };
 
   const requiresOwnKey = () => {
@@ -215,23 +224,34 @@ const VideoGenerator = () => {
                     <Key className="w-4 h-4 text-zinc-400" />
                     <Label className="text-sm text-zinc-300">Use My API Key</Label>
                   </div>
-                  <Switch 
-                    checked={useOwnKey || requiresOwnKey()}
-                    onCheckedChange={setUseOwnKey}
-                    disabled={!canUseOwnKey() || requiresOwnKey()}
-                    data-testid="use-own-key-switch"
-                  />
+                  {settingsLoading ? (
+                    <Loader2 className="w-4 h-4 animate-spin text-zinc-500" />
+                  ) : (
+                    <Switch 
+                      checked={useOwnKey || requiresOwnKey()}
+                      onCheckedChange={setUseOwnKey}
+                      disabled={!canUseOwnKey() || requiresOwnKey()}
+                      data-testid="use-own-key-switch"
+                    />
+                  )}
                 </div>
-                {requiresOwnKey() ? (
+                {settingsLoading ? (
+                  <p className="text-xs text-zinc-500">Loading settings...</p>
+                ) : requiresOwnKey() ? (
                   settings?.has_seedance_key ? (
                     <p className="text-xs text-green-400">Using your Seedance API key</p>
                   ) : (
-                    <p className="text-xs text-red-400">Seedance 2.0 requires your API key - add it in Settings</p>
+                    <p className="text-xs text-red-400 flex items-center gap-1">
+                      <AlertCircle className="w-3 h-3" />
+                      Seedance 2.0 requires your API key - add it in Settings
+                    </p>
                   )
-                ) : useOwnKey && canUseOwnKey() ? (
-                  <p className="text-xs text-green-400">Using your {selectedModelInfo?.provider} API key</p>
-                ) : useOwnKey ? (
-                  <p className="text-xs text-yellow-400">Add your {selectedModelInfo?.provider} key in Settings</p>
+                ) : canUseOwnKey() ? (
+                  useOwnKey ? (
+                    <p className="text-xs text-green-400">Using your {selectedModelInfo?.provider} API key</p>
+                  ) : (
+                    <p className="text-xs text-zinc-500">Using platform key (credits will be used)</p>
+                  )
                 ) : (
                   <p className="text-xs text-zinc-500">Using platform key (credits will be used)</p>
                 )}

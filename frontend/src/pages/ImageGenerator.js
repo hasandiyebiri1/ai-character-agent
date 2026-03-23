@@ -20,7 +20,8 @@ import {
   RefreshCw,
   Upload,
   X,
-  Key
+  Key,
+  AlertCircle
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -39,6 +40,7 @@ const ImageGenerator = () => {
   const [referenceImage, setReferenceImage] = useState(null);
   const [referencePreview, setReferencePreview] = useState(null);
   const [settings, setSettings] = useState(null);
+  const [settingsLoading, setSettingsLoading] = useState(true);
   const [useOwnKey, setUseOwnKey] = useState(false);
 
   useEffect(() => {
@@ -56,11 +58,14 @@ const ImageGenerator = () => {
   };
 
   const loadSettings = async () => {
+    setSettingsLoading(true);
     try {
       const data = await api.getSettings();
       setSettings(data);
     } catch (error) {
       console.error('Failed to load settings');
+    } finally {
+      setSettingsLoading(false);
     }
   };
 
@@ -81,23 +86,17 @@ const ImageGenerator = () => {
     setReferencePreview(null);
   };
 
-  const getAvailableModels = () => {
-    if (!useOwnKey) return IMAGE_MODELS;
-    
-    return IMAGE_MODELS.filter(m => {
-      if (m.provider === 'openai' && settings?.has_openai_key) return true;
-      if (m.provider === 'gemini' && settings?.has_gemini_key) return true;
-      return false;
-    });
+  const hasApiKeyForProvider = (provider) => {
+    if (!settings) return false;
+    if (provider === 'openai') return settings.has_openai_key;
+    if (provider === 'gemini') return settings.has_gemini_key;
+    return false;
   };
 
   const canUseOwnKey = () => {
     const selectedModel = IMAGE_MODELS.find(m => m.id === model);
     if (!selectedModel) return false;
-    
-    if (selectedModel.provider === 'openai') return settings?.has_openai_key;
-    if (selectedModel.provider === 'gemini') return settings?.has_gemini_key;
-    return false;
+    return hasApiKeyForProvider(selectedModel.provider);
   };
 
   const handleGenerate = async () => {
@@ -193,19 +192,30 @@ const ImageGenerator = () => {
                     <Key className="w-4 h-4 text-zinc-400" />
                     <Label className="text-sm text-zinc-300">Use My API Key</Label>
                   </div>
-                  <Switch 
-                    checked={useOwnKey}
-                    onCheckedChange={setUseOwnKey}
-                    disabled={!canUseOwnKey()}
-                    data-testid="use-own-key-switch"
-                  />
+                  {settingsLoading ? (
+                    <Loader2 className="w-4 h-4 animate-spin text-zinc-500" />
+                  ) : (
+                    <Switch 
+                      checked={useOwnKey}
+                      onCheckedChange={setUseOwnKey}
+                      disabled={!canUseOwnKey()}
+                      data-testid="use-own-key-switch"
+                    />
+                  )}
                 </div>
-                {useOwnKey && canUseOwnKey() ? (
-                  <p className="text-xs text-green-400">Using your {selectedModelInfo?.provider} API key</p>
-                ) : useOwnKey ? (
-                  <p className="text-xs text-yellow-400">Add your {selectedModelInfo?.provider} key in Settings</p>
+                {settingsLoading ? (
+                  <p className="text-xs text-zinc-500">Loading settings...</p>
+                ) : canUseOwnKey() ? (
+                  useOwnKey ? (
+                    <p className="text-xs text-green-400">Using your {selectedModelInfo?.provider} API key</p>
+                  ) : (
+                    <p className="text-xs text-zinc-500">Using platform key (credits will be used)</p>
+                  )
                 ) : (
-                  <p className="text-xs text-zinc-500">Using platform key (credits will be used)</p>
+                  <p className="text-xs text-yellow-400 flex items-center gap-1">
+                    <AlertCircle className="w-3 h-3" />
+                    Add your {selectedModelInfo?.provider} key in Settings to use your own API
+                  </p>
                 )}
               </div>
 

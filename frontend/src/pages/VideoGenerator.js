@@ -4,6 +4,7 @@ import { Button } from '../components/ui/button';
 import { Textarea } from '../components/ui/textarea';
 import { Label } from '../components/ui/label';
 import { Card, CardContent } from '../components/ui/card';
+import { Switch } from '../components/ui/switch';
 import {
   Select,
   SelectContent,
@@ -20,14 +21,15 @@ import {
   Upload,
   X,
   Clock,
-  Maximize2
+  Maximize2,
+  Key
 } from 'lucide-react';
 import { toast } from 'sonner';
 
 const VIDEO_MODELS = [
   { id: 'sora-2', name: 'Sora 2', provider: 'openai', description: 'OpenAI video generation' },
   { id: 'sora-2-pro', name: 'Sora 2 Pro', provider: 'openai', description: 'Higher quality, longer generation' },
-  { id: 'seedance-2.0', name: 'Seedance 2.0', provider: 'seedance', description: 'ByteDance multimodal video (API key required)' },
+  { id: 'seedance-2.0', name: 'Seedance 2.0', provider: 'seedance', description: 'ByteDance multimodal video (requires API key)' },
 ];
 
 const VIDEO_SIZES = [
@@ -54,9 +56,12 @@ const VideoGenerator = () => {
   const [selectedCharacter, setSelectedCharacter] = useState('');
   const [referenceImage, setReferenceImage] = useState(null);
   const [referencePreview, setReferencePreview] = useState(null);
+  const [settings, setSettings] = useState(null);
+  const [useOwnKey, setUseOwnKey] = useState(false);
 
   useEffect(() => {
     loadCharacters();
+    loadSettings();
   }, []);
 
   const loadCharacters = async () => {
@@ -65,6 +70,15 @@ const VideoGenerator = () => {
       setCharacters(data);
     } catch (error) {
       console.error('Failed to load characters');
+    }
+  };
+
+  const loadSettings = async () => {
+    try {
+      const data = await api.getSettings();
+      setSettings(data);
+    } catch (error) {
+      console.error('Failed to load settings');
     }
   };
 
@@ -85,9 +99,33 @@ const VideoGenerator = () => {
     setReferencePreview(null);
   };
 
+  const canUseOwnKey = () => {
+    const selectedModel = VIDEO_MODELS.find(m => m.id === model);
+    if (!selectedModel) return false;
+    
+    if (selectedModel.provider === 'openai') return settings?.has_openai_key;
+    if (selectedModel.provider === 'seedance') return settings?.has_seedance_key;
+    return false;
+  };
+
+  const requiresOwnKey = () => {
+    const selectedModel = VIDEO_MODELS.find(m => m.id === model);
+    return selectedModel?.provider === 'seedance';
+  };
+
   const handleGenerate = async () => {
     if (!prompt.trim()) {
       toast.error('Please enter a prompt');
+      return;
+    }
+
+    if (requiresOwnKey() && !settings?.has_seedance_key) {
+      toast.error('Seedance 2.0 requires your own API key. Please add it in Settings.');
+      return;
+    }
+
+    if (useOwnKey && !canUseOwnKey()) {
+      toast.error('Please add your API key in Settings first');
       return;
     }
 
@@ -103,7 +141,8 @@ const VideoGenerator = () => {
         character_id: selectedCharacter || undefined,
         reference_image: referenceImage || undefined,
         duration,
-        size
+        size,
+        use_own_key: useOwnKey || requiresOwnKey()
       });
       setResult(data);
       
@@ -166,6 +205,35 @@ const VideoGenerator = () => {
                 </Select>
                 {selectedModelInfo && (
                   <p className="text-xs text-zinc-500">{selectedModelInfo.description}</p>
+                )}
+              </div>
+
+              {/* API Key Selection */}
+              <div className="space-y-2 p-4 bg-zinc-800/30 rounded-lg border border-zinc-700/50">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Key className="w-4 h-4 text-zinc-400" />
+                    <Label className="text-sm text-zinc-300">Use My API Key</Label>
+                  </div>
+                  <Switch 
+                    checked={useOwnKey || requiresOwnKey()}
+                    onCheckedChange={setUseOwnKey}
+                    disabled={!canUseOwnKey() || requiresOwnKey()}
+                    data-testid="use-own-key-switch"
+                  />
+                </div>
+                {requiresOwnKey() ? (
+                  settings?.has_seedance_key ? (
+                    <p className="text-xs text-green-400">Using your Seedance API key</p>
+                  ) : (
+                    <p className="text-xs text-red-400">Seedance 2.0 requires your API key - add it in Settings</p>
+                  )
+                ) : useOwnKey && canUseOwnKey() ? (
+                  <p className="text-xs text-green-400">Using your {selectedModelInfo?.provider} API key</p>
+                ) : useOwnKey ? (
+                  <p className="text-xs text-yellow-400">Add your {selectedModelInfo?.provider} key in Settings</p>
+                ) : (
+                  <p className="text-xs text-zinc-500">Using platform key (credits will be used)</p>
                 )}
               </div>
 
@@ -301,7 +369,7 @@ const VideoGenerator = () => {
           {/* Generate Button */}
           <Button 
             onClick={handleGenerate}
-            disabled={loading || !prompt.trim()}
+            disabled={loading || !prompt.trim() || (requiresOwnKey() && !settings?.has_seedance_key)}
             className="w-full bg-white text-black hover:bg-gray-200 h-12"
             data-testid="generate-video-btn"
           >

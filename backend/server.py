@@ -95,6 +95,7 @@ class ImageGenerationRequest(BaseModel):
     provider: str = "openai"
     character_id: Optional[str] = None
     reference_image: Optional[str] = None
+    use_own_key: bool = False
 
 class VideoGenerationRequest(BaseModel):
     prompt: str
@@ -105,6 +106,7 @@ class VideoGenerationRequest(BaseModel):
     reference_video: Optional[str] = None
     duration: int = 4
     size: str = "1280x720"
+    use_own_key: bool = False
 
 class TextGenerationRequest(BaseModel):
     prompt: str
@@ -223,17 +225,23 @@ async def get_current_user(
     except jwt.InvalidTokenError:
         raise HTTPException(status_code=401, detail="Invalid token")
 
-async def get_user_api_key(user_id: str, provider: str) -> str:
-    settings = await db.user_settings.find_one({"user_id": user_id}, {"_id": 0})
-    if settings:
-        key_map = {
-            "openai": settings.get("openai_key"),
-            "anthropic": settings.get("anthropic_key"),
-            "gemini": settings.get("gemini_key"),
-            "seedance": settings.get("seedance_key")
-        }
-        if key_map.get(provider):
-            return key_map[provider]
+async def get_user_api_key(user_id: str, provider: str, use_own_key: bool = False) -> str:
+    """Get API key - user's own key if use_own_key is True, otherwise platform key"""
+    if use_own_key:
+        settings = await db.user_settings.find_one({"user_id": user_id}, {"_id": 0})
+        if settings:
+            key_map = {
+                "openai": settings.get("openai_key"),
+                "anthropic": settings.get("anthropic_key"),
+                "gemini": settings.get("gemini_key"),
+                "seedance": settings.get("seedance_key")
+            }
+            if key_map.get(provider):
+                return key_map[provider]
+        # If user wants to use own key but doesn't have one, raise error
+        raise HTTPException(status_code=400, detail=f"No {provider} API key configured. Please add it in Settings.")
+    
+    # Use platform key
     return os.environ.get("EMERGENT_LLM_KEY")
 
 # ==================== AUTH ROUTES ====================
@@ -462,7 +470,7 @@ async def generate_image(data: ImageGenerationRequest, current_user: dict = Depe
     generation_id = f"gen_{uuid.uuid4().hex[:12]}"
     now = datetime.now(timezone.utc).isoformat()
     
-    api_key = await get_user_api_key(current_user["user_id"], data.provider)
+    api_key = await get_user_api_key(current_user["user_id"], data.provider, data.use_own_key)
     if not api_key:
         raise HTTPException(status_code=400, detail="No API key available")
     
@@ -566,7 +574,7 @@ async def generate_video(data: VideoGenerationRequest, current_user: dict = Depe
     generation_id = f"gen_{uuid.uuid4().hex[:12]}"
     now = datetime.now(timezone.utc).isoformat()
     
-    api_key = await get_user_api_key(current_user["user_id"], data.provider)
+    api_key = await get_user_api_key(current_user["user_id"], data.provider, data.use_own_key)
     if not api_key:
         raise HTTPException(status_code=400, detail="No API key available")
     

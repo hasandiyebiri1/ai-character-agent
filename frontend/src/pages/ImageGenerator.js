@@ -4,6 +4,7 @@ import { Button } from '../components/ui/button';
 import { Textarea } from '../components/ui/textarea';
 import { Label } from '../components/ui/label';
 import { Card, CardContent } from '../components/ui/card';
+import { Switch } from '../components/ui/switch';
 import {
   Select,
   SelectContent,
@@ -18,7 +19,8 @@ import {
   Download,
   RefreshCw,
   Upload,
-  X
+  X,
+  Key
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -36,9 +38,12 @@ const ImageGenerator = () => {
   const [selectedCharacter, setSelectedCharacter] = useState('');
   const [referenceImage, setReferenceImage] = useState(null);
   const [referencePreview, setReferencePreview] = useState(null);
+  const [settings, setSettings] = useState(null);
+  const [useOwnKey, setUseOwnKey] = useState(false);
 
   useEffect(() => {
     loadCharacters();
+    loadSettings();
   }, []);
 
   const loadCharacters = async () => {
@@ -50,13 +55,21 @@ const ImageGenerator = () => {
     }
   };
 
+  const loadSettings = async () => {
+    try {
+      const data = await api.getSettings();
+      setSettings(data);
+    } catch (error) {
+      console.error('Failed to load settings');
+    }
+  };
+
   const handleReferenceUpload = (file) => {
     if (!file) return;
     
     const reader = new FileReader();
     reader.onload = (e) => {
       setReferencePreview(e.target.result);
-      // Extract base64 without prefix
       const base64 = e.target.result.split(',')[1];
       setReferenceImage(base64);
     };
@@ -68,9 +81,33 @@ const ImageGenerator = () => {
     setReferencePreview(null);
   };
 
+  const getAvailableModels = () => {
+    if (!useOwnKey) return IMAGE_MODELS;
+    
+    return IMAGE_MODELS.filter(m => {
+      if (m.provider === 'openai' && settings?.has_openai_key) return true;
+      if (m.provider === 'gemini' && settings?.has_gemini_key) return true;
+      return false;
+    });
+  };
+
+  const canUseOwnKey = () => {
+    const selectedModel = IMAGE_MODELS.find(m => m.id === model);
+    if (!selectedModel) return false;
+    
+    if (selectedModel.provider === 'openai') return settings?.has_openai_key;
+    if (selectedModel.provider === 'gemini') return settings?.has_gemini_key;
+    return false;
+  };
+
   const handleGenerate = async () => {
     if (!prompt.trim()) {
       toast.error('Please enter a prompt');
+      return;
+    }
+
+    if (useOwnKey && !canUseOwnKey()) {
+      toast.error('Please add your API key in Settings first');
       return;
     }
 
@@ -84,7 +121,8 @@ const ImageGenerator = () => {
         model,
         provider: selectedModel?.provider || 'openai',
         character_id: selectedCharacter || undefined,
-        reference_image: referenceImage || undefined
+        reference_image: referenceImage || undefined,
+        use_own_key: useOwnKey
       });
       setResult(data);
       toast.success('Image generated!');
@@ -145,6 +183,29 @@ const ImageGenerator = () => {
                 </Select>
                 {selectedModelInfo && (
                   <p className="text-xs text-zinc-500">{selectedModelInfo.description}</p>
+                )}
+              </div>
+
+              {/* API Key Selection */}
+              <div className="space-y-2 p-4 bg-zinc-800/30 rounded-lg border border-zinc-700/50">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Key className="w-4 h-4 text-zinc-400" />
+                    <Label className="text-sm text-zinc-300">Use My API Key</Label>
+                  </div>
+                  <Switch 
+                    checked={useOwnKey}
+                    onCheckedChange={setUseOwnKey}
+                    disabled={!canUseOwnKey()}
+                    data-testid="use-own-key-switch"
+                  />
+                </div>
+                {useOwnKey && canUseOwnKey() ? (
+                  <p className="text-xs text-green-400">Using your {selectedModelInfo?.provider} API key</p>
+                ) : useOwnKey ? (
+                  <p className="text-xs text-yellow-400">Add your {selectedModelInfo?.provider} key in Settings</p>
+                ) : (
+                  <p className="text-xs text-zinc-500">Using platform key (credits will be used)</p>
                 )}
               </div>
 
